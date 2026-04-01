@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { List, X } from '@phosphor-icons/react'
@@ -15,11 +15,16 @@ const links = [
 ]
 
 const navLinkClass = ({ isActive }) =>
-  `text-sm transition-colors duration-200 ${
+  `transition-colors duration-200 ${
     isActive
       ? 'text-[var(--accent)] drop-shadow-[0_0_8px_rgba(16,185,129,0.6)]'
       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
   }`
+
+const overlayContainerVariants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.07, delayChildren: 0.1 } },
+}
 
 const overlayItemVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -28,6 +33,21 @@ const overlayItemVariants = {
 
 export default function Nav() {
   const [open, setOpen] = useState(false)
+  const closeButtonRef = useRef(null)
+
+  useEffect(() => {
+    if (open && closeButtonRef.current) {
+      closeButtonRef.current.focus()
+    }
+  }, [open])
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && open) setOpen(false)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [open])
 
   return (
     <>
@@ -35,7 +55,7 @@ export default function Nav() {
       <nav className="fixed top-0 left-1/2 -translate-x-1/2 mt-4 z-50 hidden md:block">
         <div className="flex items-center gap-6 px-6 py-2.5 rounded-full backdrop-blur-xl bg-black/40 border border-white/5">
           {links.map((link) => (
-            <NavLink key={link.to} to={link.to} end={link.to === '/'} className={navLinkClass}>
+            <NavLink key={link.to} to={link.to} end={link.to === '/'} className={({ isActive }) => `text-sm ${navLinkClass({ isActive })}`}>
               {link.label}
             </NavLink>
           ))}
@@ -47,6 +67,8 @@ export default function Nav() {
         onClick={() => setOpen(true)}
         className="fixed top-4 right-4 z-50 md:hidden p-2 rounded-full bg-black/40 backdrop-blur-xl border border-white/5 text-[var(--text-muted)]"
         aria-label="Öppna meny"
+        aria-expanded={open}
+        aria-controls="mobile-nav"
       >
         <List size={20} />
       </button>
@@ -55,6 +77,10 @@ export default function Nav() {
       <AnimatePresence>
         {open && (
           <motion.div
+            id="mobile-nav"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigering"
             key="mobile-overlay"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -63,6 +89,7 @@ export default function Nav() {
             className="fixed inset-0 z-50 backdrop-blur-3xl bg-black/90 flex flex-col items-center justify-center md:hidden"
           >
             <button
+              ref={closeButtonRef}
               onClick={() => setOpen(false)}
               className="absolute top-4 right-4 p-2 text-[var(--text-muted)]"
               aria-label="Stäng meny"
@@ -70,7 +97,7 @@ export default function Nav() {
               <X size={24} />
             </button>
             <motion.nav
-              variants={{ visible: { transition: { staggerChildren: 0.07, delayChildren: 0.1 } } }}
+              variants={overlayContainerVariants}
               initial="hidden"
               animate="visible"
               className="flex flex-col items-center gap-8"
@@ -80,9 +107,8 @@ export default function Nav() {
                   <NavLink
                     to={link.to}
                     end={link.to === '/'}
-                    className={navLinkClass}
+                    className={({ isActive }) => `text-2xl ${navLinkClass({ isActive })}`}
                     onClick={() => setOpen(false)}
-                    style={{ fontSize: '1.5rem' }}
                   >
                     {link.label}
                   </NavLink>

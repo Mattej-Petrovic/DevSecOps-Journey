@@ -13,10 +13,10 @@ const titleColors = {
 export default function CalloutBox({ children, type = 'default', title }) {
   return (
     <div
-      className={`bg-[var(--bg-card)] rounded-lg p-4 border-l-[3px] ${borderColors[type]}`}
+      className={`bg-[var(--bg-card)] rounded-lg p-4 border-l-[3px] ${borderColors[type] ?? borderColors.default}`}
     >
       {title && (
-        <p className={`font-mono text-xs mb-2 ${titleColors[type]}`}>
+        <p className={`font-mono text-xs mb-2 ${titleColors[type] ?? titleColors.default}`}>
           {title}
         </p>
       )}

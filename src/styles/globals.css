@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 @font-face {
   font-family: 'Geist';
   src: url('/fonts/geist-regular.woff2') format('woff2');
@@ -22,10 +26,6 @@
   font-display: swap;
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 :root {
   --bg-primary: #050505;
   --bg-surface: #0a0e14;
@@ -35,10 +35,13 @@
   --text-muted: #64748b;
   --accent: #10b981;
   --accent-glow: rgba(16, 185, 129, 0.15);
+  color-scheme: dark;
 }
 
 html {
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #10b981 #0a0e14;
 }
 
 body {
@@ -81,9 +84,4 @@ body::after {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #34d399;
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #10b981 #0a0e14;
 }
