@@ -13,11 +13,13 @@ import PageTransition from '../components/PageTransition'
 import SectionReveal from '../components/SectionReveal'
 
 // ── Typing animation hook ──────────────────────────────────────────────────
-function useTypingEffect(text, startDelay = 600) {
+// enabled: set to false to hold off until a previous sequence finishes
+function useTypingEffect(text, { startDelay = 600, speed = 45, enabled = true } = {}) {
   const [displayed, setDisplayed] = useState('')
   const [done, setDone] = useState(false)
 
   useEffect(() => {
+    if (!enabled) return
     let timeout
     let i = 0
     timeout = setTimeout(() => {
@@ -28,11 +30,11 @@ function useTypingEffect(text, startDelay = 600) {
           clearInterval(interval)
           setDone(true)
         }
-      }, 45)
+      }, speed)
       return () => clearInterval(interval)
     }, startDelay)
     return () => clearTimeout(timeout)
-  }, [text, startDelay])
+  }, [text, startDelay, speed, enabled])
 
   return { displayed, done }
 }
@@ -176,9 +178,22 @@ const heroItem = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } },
 }
 
+const SUBTITLE = '11 veckor DevSecOps — Individuell reflektion'
+const INTRO =
+  'Jag heter Mattej Petrovic, cybersäkerhetsstudent på Chas Academy i Malmö. Det här är min individuella reflektion från DevSecOps-kursen — 11 veckor av molnsäkerhet, CI/CD-pipelines, containers och SRE-principer.'
+
 // ── Main component ─────────────────────────────────────────────────────────
 export default function Home() {
-  const { displayed, done } = useTypingEffect('11 veckor DevSecOps — Individuell reflektion', 400)
+  const { displayed: subtitle, done: subtitleDone } = useTypingEffect(SUBTITLE, {
+    startDelay: 400,
+    speed: 45,
+  })
+  // Intro starts only after subtitle is fully typed
+  const { displayed: intro, done: introDone } = useTypingEffect(INTRO, {
+    startDelay: 120,
+    speed: 18,
+    enabled: subtitleDone,
+  })
 
   return (
     <PageTransition>
@@ -222,26 +237,29 @@ export default function Home() {
           <motion.div
             variants={heroItem}
             className="font-mono text-base text-[var(--text-muted)] sm:text-lg min-h-[1.75rem]"
-            aria-label="11 veckor DevSecOps — Individuell reflektion"
+            aria-label={SUBTITLE}
           >
-            {displayed}
-            <span
-              className="ml-0.5 inline-block h-[1.1em] w-[2px] align-middle bg-[var(--accent)]"
-              style={{
-                animation: done ? 'blink 1s step-end infinite' : 'none',
-                opacity: done ? undefined : 1,
-              }}
-            />
+            {subtitle}
+            {/* cursor shows on subtitle while typing, hides once intro cursor takes over */}
+            {!subtitleDone && (
+              <span className="ml-0.5 inline-block h-[1.1em] w-[2px] align-middle bg-[var(--accent)]" />
+            )}
           </motion.div>
 
-          {/* Intro text */}
+          {/* Intro text — typed sequentially after subtitle */}
           <motion.p
             variants={heroItem}
-            className="max-w-xl text-[var(--text-muted)] leading-relaxed text-base sm:text-lg"
+            className="max-w-xl text-[var(--text-muted)] leading-relaxed text-base sm:text-lg min-h-[3rem]"
+            aria-label={INTRO}
           >
-            Jag heter Mattej Petrovic, cybersäkerhetsstudent på Chas Academy i Malmö. Det här
-            är min individuella reflektion från DevSecOps-kursen — 11 veckor av molnsäkerhet,
-            CI/CD-pipelines, containers och SRE-principer.
+            {intro}
+            {/* blinking cursor while typing intro; stays blinking when done */}
+            {subtitleDone && (
+              <span
+                className="ml-0.5 inline-block h-[1.1em] w-[2px] align-middle bg-[var(--accent)]"
+                style={{ animation: introDone ? 'blink 1s step-end infinite' : 'none' }}
+              />
+            )}
           </motion.p>
 
           {/* Scroll hint */}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Star, ArrowRight } from '@phosphor-icons/react'
+import { Star } from '@phosphor-icons/react'
 import PageTransition from '../components/PageTransition'
 import SectionReveal from '../components/SectionReveal'
 
@@ -105,88 +105,32 @@ function intensityToColor(intensity) {
   return `rgb(${r},${g},${b})`
 }
 
-// ── Week detail panel ──────────────────────────────────────────────────────
-function WeekPanel({ week, onClose }) {
-  const color = intensityToColor(week.intensity)
-  return (
-    <motion.div
-      key={week.id}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      className="relative rounded-xl border bg-[var(--bg-surface)] p-6 overflow-hidden"
-      style={{ borderColor: color + '50' }}
-    >
-      <div
-        className="absolute left-0 top-0 bottom-0 w-0.5"
-        style={{ background: color }}
-      />
-      <div className="pl-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="font-mono text-xs font-semibold px-2 py-0.5 rounded"
-              style={{ color, background: color + '18' }}
-            >
-              V{week.id}
-            </span>
-            {week.award && (
-              <span className="flex items-center gap-1 font-mono text-xs text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded">
-                <Star size={10} weight="fill" />
-                {week.award}
-              </span>
-            )}
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Stäng"
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/5 transition-colors flex-shrink-0"
-          >
-            <X size={16} />
-          </button>
-        </div>
-        <h3 className="mt-2 text-lg font-semibold text-[var(--text-primary)]">{week.title}</h3>
-        <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)]">{week.text}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {week.milestones.map((m) => (
-            <span
-              key={m}
-              className="font-mono text-xs px-2 py-0.5 rounded border"
-              style={{ color, borderColor: color + '40', background: color + '0d' }}
-            >
-              {m}
-            </span>
-          ))}
-        </div>
-      </div>
-    </motion.div>
-  )
-}
-
 // ── Desktop git-graph ──────────────────────────────────────────────────────
+// Each node row has a fixed height; the SVG branch lines are drawn using those
+// fixed offsets so they stay aligned regardless of expand panels below.
 const ROW_H = 88
 
 function DesktopTimeline({ activeWeek, setActiveWeek }) {
-  const totalH = weeks.length * ROW_H
+  // SVG only covers the node rows (ROW_H * weeks), drawn behind everything.
+  // Expand panels push content down but don't affect the SVG layer.
+  const svgH = weeks.length * ROW_H
 
   return (
-    <div className="relative" style={{ height: totalH }}>
-      {/* SVG branch lines */}
+    <div className="relative">
+      {/* SVG branch lines — fixed height, pointer-events-none, behind nodes */}
       <svg
         aria-hidden="true"
-        className="absolute inset-0 pointer-events-none"
-        width="100%"
-        height={totalH}
+        className="absolute top-0 left-0 pointer-events-none w-full"
+        height={svgH}
+        style={{ zIndex: 0 }}
       >
         {weeks.slice(0, -1).map((week, i) => {
           const fromLane = LANE[i]
           const toLane = LANE[i + 1]
           const color = intensityToColor(week.intensity)
           const op = 0.22 + week.intensity * 0.38
-          // lanes at 36% and 64% of container
-          const x1 = fromLane === 0 ? '36%' : '64%'
-          const x2 = toLane === 0 ? '36%' : '64%'
+          const x1n = fromLane === 0 ? 36 : 64
+          const x2n = toLane === 0 ? 36 : 64
           const y1 = i * ROW_H + ROW_H / 2
           const y2 = (i + 1) * ROW_H + ROW_H / 2
           const my = (y1 + y2) / 2
@@ -195,7 +139,7 @@ function DesktopTimeline({ activeWeek, setActiveWeek }) {
             return (
               <motion.line
                 key={i}
-                x1={x1} y1={y1} x2={x2} y2={y2}
+                x1={`${x1n}%`} y1={y1} x2={`${x2n}%`} y2={y2}
                 stroke={color} strokeOpacity={op} strokeWidth="1.5" strokeDasharray="5 4"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: op }}
@@ -203,8 +147,6 @@ function DesktopTimeline({ activeWeek, setActiveWeek }) {
               />
             )
           }
-          const x1n = fromLane === 0 ? 36 : 64
-          const x2n = toLane === 0 ? 36 : 64
           const d = `M ${x1n}% ${y1} C ${x1n}% ${my}, ${x2n}% ${my}, ${x2n}% ${y2}`
           return (
             <motion.path
@@ -219,115 +161,150 @@ function DesktopTimeline({ activeWeek, setActiveWeek }) {
         })}
       </svg>
 
-      {/* Nodes */}
-      {weeks.map((week, i) => {
-        const lane = LANE[i]
-        const isLeft = lane === 0
-        const color = intensityToColor(week.intensity)
-        const isActive = activeWeek === week.id
-        const textOpacity = 0.3 + week.intensity * 0.7
+      {/* Node rows — flow layout so expand panels push content down */}
+      <div className="relative" style={{ zIndex: 1 }}>
+        {weeks.map((week, i) => {
+          const lane = LANE[i]
+          const isLeft = lane === 0
+          const color = intensityToColor(week.intensity)
+          const isActive = activeWeek === week.id
+          const textOpacity = 0.3 + week.intensity * 0.7
 
-        return (
-          <div
-            key={week.id}
-            className="absolute flex items-center"
-            style={{
-              top: i * ROW_H,
-              height: ROW_H,
-              left: 0,
-              right: 0,
-            }}
-          >
-            {/* Fake commit hash (outer gutter) */}
-            <motion.span
-              className="absolute font-mono text-[9px] select-none pointer-events-none"
-              style={{
-                left: isLeft ? '2%' : undefined,
-                right: isLeft ? undefined : '2%',
-                color: color,
-                opacity: 0.18 + week.intensity * 0.2,
-              }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.18 + week.intensity * 0.2 }}
-              transition={{ delay: 0.35 + i * 0.07 }}
-            >
-              {HASHES[i]}
-            </motion.span>
+          return (
+            <div key={week.id}>
+              {/* Fixed-height node row */}
+              <div className="relative flex items-center" style={{ height: ROW_H }}>
+                {/* Fake commit hash */}
+                <motion.span
+                  className="absolute font-mono text-[9px] select-none pointer-events-none"
+                  style={{
+                    left: isLeft ? '2%' : undefined,
+                    right: isLeft ? undefined : '2%',
+                    color,
+                    opacity: 0.18 + week.intensity * 0.2,
+                  }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 0.18 + week.intensity * 0.2 }}
+                  transition={{ delay: 0.35 + i * 0.07 }}
+                >
+                  {HASHES[i]}
+                </motion.span>
 
-            {/* Node dot */}
-            <motion.button
-              onClick={() => setActiveWeek(isActive ? null : week.id)}
-              aria-expanded={isActive}
-              aria-label={`Vecka ${week.id}: ${week.title}`}
-              className="absolute rounded-full flex items-center justify-center font-mono text-xs font-semibold border cursor-pointer select-none transition-shadow"
-              style={{
-                left: isLeft ? 'calc(36% - 18px)' : undefined,
-                right: isLeft ? undefined : 'calc(36% - 18px)',
-                width: 36,
-                height: 36,
-                borderColor: color + (isActive ? 'ff' : '70'),
-                background: isActive ? color + '22' : 'var(--bg-card)',
-                color,
-                boxShadow: isActive ? `0 0 0 3px ${color}35, 0 0 14px ${color}55` : 'none',
-              }}
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.35, delay: 0.05 + i * 0.06, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {week.id}
-              {week.award && (
-                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-400 flex items-center justify-center">
-                  <Star size={7} weight="fill" color="#000" />
-                </span>
-              )}
-            </motion.button>
+                {/* Node dot */}
+                <motion.button
+                  onClick={() => setActiveWeek(isActive ? null : week.id)}
+                  aria-expanded={isActive}
+                  aria-label={`Vecka ${week.id}: ${week.title}`}
+                  className="absolute rounded-full flex items-center justify-center font-mono text-xs font-semibold border cursor-pointer select-none"
+                  style={{
+                    left: isLeft ? 'calc(36% - 18px)' : undefined,
+                    right: isLeft ? undefined : 'calc(36% - 18px)',
+                    width: 36,
+                    height: 36,
+                    borderColor: color + (isActive ? 'ff' : '70'),
+                    background: isActive ? color + '22' : 'var(--bg-card)',
+                    color,
+                    boxShadow: isActive ? `0 0 0 3px ${color}35, 0 0 14px ${color}55` : 'none',
+                    transition: 'box-shadow 0.2s, background 0.2s, border-color 0.2s',
+                  }}
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.35, delay: 0.05 + i * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {week.id}
+                  {week.award && (
+                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-400 flex items-center justify-center">
+                      <Star size={7} weight="fill" color="#000" />
+                    </span>
+                  )}
+                </motion.button>
 
-            {/* Label */}
-            <motion.button
-              onClick={() => setActiveWeek(isActive ? null : week.id)}
-              className="absolute group text-left"
-              style={{
-                left: isLeft ? 'calc(36% + 26px)' : undefined,
-                right: isLeft ? undefined : 'calc(36% + 26px)',
-                maxWidth: '38%',
-              }}
-              initial={{ opacity: 0, x: isLeft ? -10 : 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.35, delay: 0.1 + i * 0.06 }}
-            >
-              <span
-                className="block font-mono text-[9px] mb-0.5"
-                style={{ color, opacity: 0.75 }}
-              >
-                vecka {week.id}
-              </span>
-              <span
-                className="block text-sm font-semibold leading-tight text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors"
-                style={{ opacity: textOpacity }}
-              >
-                {week.title}
-              </span>
-            </motion.button>
+                {/* Label */}
+                <motion.button
+                  onClick={() => setActiveWeek(isActive ? null : week.id)}
+                  className="absolute group text-left"
+                  style={{
+                    left: isLeft ? 'calc(36% + 26px)' : undefined,
+                    right: isLeft ? undefined : 'calc(36% + 26px)',
+                    maxWidth: '38%',
+                  }}
+                  initial={{ opacity: 0, x: isLeft ? -10 : 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.35, delay: 0.1 + i * 0.06 }}
+                >
+                  <span className="block font-mono text-[9px] mb-0.5" style={{ color, opacity: 0.75 }}>
+                    vecka {week.id}
+                  </span>
+                  <span
+                    className="block text-sm font-semibold leading-tight text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors"
+                    style={{ opacity: textOpacity }}
+                  >
+                    {week.title}
+                  </span>
+                </motion.button>
+              </div>
 
-            {/* Arrow hint when active */}
-            {isActive && (
-              <motion.div
-                className="absolute"
-                style={{
-                  left: isLeft ? 'calc(36% + 26px)' : undefined,
-                  right: isLeft ? undefined : 'calc(36% + 26px)',
-                  top: '50%',
-                  transform: 'translateY(-50%) translateX(-28px)',
-                }}
-                initial={{ opacity: 0, x: -4 }}
-                animate={{ opacity: 1, x: 0 }}
-              >
-                <ArrowRight size={12} style={{ color }} />
-              </motion.div>
-            )}
-          </div>
-        )
-      })}
+              {/* Inline expand panel — accordion, directly under this node row */}
+              <AnimatePresence initial={false}>
+                {isActive && (
+                  <motion.div
+                    key={`panel-${week.id}`}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div
+                      className="relative mx-auto mb-3 rounded-xl border bg-[var(--bg-surface)] p-5 overflow-hidden"
+                      style={{
+                        borderColor: color + '50',
+                        marginLeft: isLeft ? 'calc(36% - 18px)' : undefined,
+                        marginRight: isLeft ? undefined : 'calc(36% - 18px)',
+                        maxWidth: '56%',
+                      }}
+                    >
+                      <div
+                        className="absolute left-0 top-0 bottom-0 w-0.5"
+                        style={{ background: color }}
+                      />
+                      <div className="pl-3">
+                        <div className="flex items-center gap-2 flex-wrap mb-2">
+                          <span
+                            className="font-mono text-xs font-semibold px-2 py-0.5 rounded"
+                            style={{ color, background: color + '18' }}
+                          >
+                            V{week.id}
+                          </span>
+                          {week.award && (
+                            <span className="flex items-center gap-1 font-mono text-xs text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded">
+                              <Star size={9} weight="fill" />
+                              {week.award}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-2">{week.title}</h3>
+                        <p className="text-xs leading-relaxed text-[var(--text-muted)]">{week.text}</p>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {week.milestones.map((m) => (
+                            <span
+                              key={m}
+                              className="font-mono text-[10px] px-1.5 py-0.5 rounded border"
+                              style={{ color, borderColor: color + '40', background: color + '0d' }}
+                            >
+                              {m}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -433,7 +410,6 @@ function MobileTimeline({ activeWeek, setActiveWeek }) {
 // ── Main ───────────────────────────────────────────────────────────────────
 export default function Journey() {
   const [activeWeek, setActiveWeek] = useState(null)
-  const selectedWeek = weeks.find((w) => w.id === activeWeek)
 
   return (
     <PageTransition>
@@ -481,19 +457,6 @@ export default function Journey() {
         {/* Desktop timeline */}
         <div className="hidden md:block">
           <DesktopTimeline activeWeek={activeWeek} setActiveWeek={setActiveWeek} />
-
-          {/* Expanded panel */}
-          <div className="mt-6">
-            <AnimatePresence mode="wait">
-              {selectedWeek && (
-                <WeekPanel
-                  key={selectedWeek.id}
-                  week={selectedWeek}
-                  onClose={() => setActiveWeek(null)}
-                />
-              )}
-            </AnimatePresence>
-          </div>
         </div>
 
         {/* Mobile timeline */}
