@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -8,6 +8,8 @@ import {
   Siren,
   ChartBar,
   Terminal,
+  Trophy,
+  Quotes,
 } from '@phosphor-icons/react'
 import PageTransition from '../components/PageTransition'
 import SectionReveal from '../components/SectionReveal'
@@ -39,62 +41,6 @@ function useTypingEffect(text, { startDelay = 600, speed = 45, enabled = true } 
   return { displayed, done }
 }
 
-// ── Count-up hook ──────────────────────────────────────────────────────────
-function useCountUp(target, duration = 1500) {
-  const [count, setCount] = useState(0)
-  const ref = useRef(null)
-  const started = useRef(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !started.current) {
-          started.current = true
-          const start = performance.now()
-          const tick = (now) => {
-            const progress = Math.min((now - start) / duration, 1)
-            // ease-out cubic
-            const eased = 1 - Math.pow(1 - progress, 3)
-            setCount(Math.round(eased * target))
-            if (progress < 1) requestAnimationFrame(tick)
-          }
-          requestAnimationFrame(tick)
-        }
-      },
-      { threshold: 0.3 }
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [target, duration])
-
-  return { count, ref }
-}
-
-// ── Stat card ──────────────────────────────────────────────────────────────
-function StatCard({ value, suffix = '', label, detail, isText = false }) {
-  const { count, ref } = useCountUp(isText ? 0 : value)
-
-  return (
-    <div
-      ref={ref}
-      className="relative rounded-xl border border-white/5 bg-black/30 backdrop-blur-sm p-6"
-    >
-      {/* emerald top-edge glow */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent opacity-60 rounded-t-xl" />
-      <div className="font-mono text-4xl font-semibold text-[var(--accent)] tabular-nums">
-        {isText ? value : count}
-        {!isText && suffix}
-      </div>
-      <div className="mt-2 text-sm font-semibold text-[var(--text-primary)]">{label}</div>
-      {detail && (
-        <div className="mt-1 text-xs text-[var(--text-muted)]">{detail}</div>
-      )}
-    </div>
-  )
-}
-
 // ── Nav card ───────────────────────────────────────────────────────────────
 const navCards = [
   {
@@ -105,7 +51,7 @@ const navCards = [
   },
   {
     icon: ShieldCheck,
-    title: 'SRE i praktiken',
+    title: 'Drift i praktiken',
     desc: 'Metodik, incidenthantering, resiliens',
     route: '/sre',
   },
@@ -178,9 +124,9 @@ const heroItem = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } },
 }
 
-const SUBTITLE = '11 veckor DevSecOps — Individuell reflektion'
+const SUBTITLE = '10 veckor DevSecOps — Individuell reflektion'
 const INTRO =
-  'Jag heter Mattej Petrovic, cybersäkerhetsstudent på Chas Academy i Malmö. Det här är min individuella reflektion från DevSecOps-kursen — 11 veckor av molnsäkerhet, CI/CD-pipelines, containers och SRE-principer.'
+  'Mattej Petrovic. Cybersäkerhetsstudent på Chas Academy i Malmö. Det här är min individuella reflektion från DevSecOps-kursen, tio veckor där molnsäkerhet, CI/CD, containers och SRE gick från teori till något jag faktiskt kan använda.'
 
 // ── Main component ─────────────────────────────────────────────────────────
 export default function Home() {
@@ -277,17 +223,44 @@ export default function Home() {
         </motion.div>
       </section>
 
-      {/* ── QUICK STATS ── */}
+      {/* ── HIGHLIGHTS ── */}
       <SectionReveal>
         <section className="mx-auto max-w-[1400px] px-6 md:px-12 lg:px-16 py-16">
           <h2 className="font-mono text-xs text-[var(--text-muted)] tracking-widest uppercase mb-8">
-            // kursen i siffror
+            // highlights
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard value={10} label="Veckor" detail="kursveckor genomförda" />
-            <StatCard value={97} suffix="%" label="Närvaro" detail="31 av 35 dagar" />
-            <StatCard value={2} label="Labbar" detail="godkända, individuella" />
-            <StatCard value={2} label="Support tickets" detail="skrivna och lösta" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              {
+                icon: Trophy,
+                title: 'Rolling Update Expert',
+                text: 'Fick individuell utmärkelse för att implementera zero-downtime deploys i Kubernetes med rätt resource limits. Det var första gången jag verkligen förstod hur små detaljer i konfiguration påverkar stabilitet i produktion.',
+              },
+              {
+                icon: Quotes,
+                title: 'Lyft i kurssammanfattning',
+                text: 'Lyfte en observation kring hur HPA fungerar tillsammans med metrics-server och varför det ofta skiljer sig mellan dev och produktion. Det blev något hela klassen tog med sig, vilket gjorde att jag insåg att jag inte bara lär mig, jag kan också bidra.',
+              },
+              {
+                icon: ShieldCheck,
+                title: 'Attack chain utanför scope',
+                text: 'Under Operation Lockdown hittade jag en läckt SECRET_KEY. Det ledde till att jag byggde en fungerande attack chain med session forgery och fick admin-åtkomst. Det var inget som krävdes, men det var där det blev mest intressant för mig, när man går utanför ramarna och testar hur långt det faktiskt går.',
+              },
+            ].map(({ icon: Icon, title, text }, i) => (
+              <motion.div
+                key={title}
+                className="relative rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm p-6 transition-all duration-300 hover:border-[var(--accent)]/30 hover:shadow-[0_0_20px_var(--accent-glow)]"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
+                viewport={{ once: true }}
+              >
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent)]/30 to-transparent rounded-t-xl" />
+                <Icon size={28} weight="duotone" className="text-[var(--accent)] mb-4" />
+                <h3 className="font-semibold text-[var(--text-primary)] text-sm mb-2">{title}</h3>
+                <p className="text-xs text-zinc-400 leading-relaxed">{text}</p>
+              </motion.div>
+            ))}
           </div>
         </section>
       </SectionReveal>

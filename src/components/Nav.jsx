@@ -6,7 +6,7 @@ import { List, X } from '@phosphor-icons/react'
 const links = [
   { label: 'Hem', to: '/' },
   { label: 'Resan', to: '/resa' },
-  { label: 'SRE', to: '/sre' },
+  { label: 'Drift', to: '/sre' },
   { label: 'Moln', to: '/moln' },
   { label: 'Incident', to: '/incident' },
   { label: 'Data', to: '/data' },
