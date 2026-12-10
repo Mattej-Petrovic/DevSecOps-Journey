@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="media/banner.jpg" alt="DevSecOps Journey, omslagsbild: namnet som neonskylt" width="100%">
+</p>
+
 # ~/.devsecops/mattej
 
 > En personlig reflektionssajt byggd under DevSecOps-kursen på Chas Academy.
@@ -13,6 +17,10 @@ Kursen täckte ett brett område: Site Reliability Engineering, molnarkitektur p
 ---
 
 ## Sajten
+
+<p align="center">
+  <img src="media/01-start.jpg" alt="Startsidan: ~/.devsecops/mattej i terminalstil på mörk bakgrund" width="100%">
+</p>
 
 Åtta sidor, var och en med ett tydligt syfte:
 
